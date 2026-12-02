@@ -8,7 +8,6 @@ Maquette 3D de la maison et du terrain (extérieur, rez-de-chaussée, étage), a
 - `ha/bascules_configuration.yaml` : les 4 bascules `input_boolean` des vues.
 - `ha/mise_a_jour_ha.sh` : récupère ce dépôt et copie le `.glb` dans `/config/www/maison/`.
 - `web/` : page web (`maquette3d.html`), `.obj` / `.mtl` / `.glb` complets.
-- `outils/` : scripts Node qui génèrent les `.obj` et `.glb` à partir de la page web.
 
 ## Mise à jour sur Home Assistant
     sh /config/maquette-3d/ha/mise_a_jour_ha.sh

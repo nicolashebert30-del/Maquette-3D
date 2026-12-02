@@ -1,0 +1,76 @@
+# Carte floor3d (à coller dans l'éditeur de code de la carte)
+type: custom:floor3d-card
+name: Ma maison
+path: /local/maison/
+objfile: maison_uzes_v3_ha.glb
+header: 'no'
+backgroundColor: '#e8eef3'
+globalLightPower: 0.5
+shadow: 'yes'
+extralightmode: 'yes'
+sky: 'no'
+entities:
+  - entity: input_boolean.maison_toit
+    type3d: hide
+    object_id: toit
+    hide:
+      state: 'off'
+  - entity: input_boolean.maison_facades
+    type3d: hide
+    object_id: enveloppe
+    hide:
+      state: 'off'
+  - entity: input_boolean.maison_interieur
+    type3d: hide
+    object_id: <rdc>
+    hide:
+      state: 'off'
+    object_groups:
+      - object_group: rdc
+        objects:
+          - object_id: interieur_rdc
+          - object_id: salon
+          - object_id: cuisine
+          - object_id: chambre_parent
+          - object_id: sde_bas
+          - object_id: wc_bas
+          - object_id: entree
+          - object_id: garage
+          - object_id: volet_salon
+          - object_id: volet_cuisine
+          - object_id: volet_parent
+          - object_id: volet_parent_2
+          - object_id: salon_porte
+          - object_id: garage_porte
+          - object_id: garage_service
+          - object_id: interrupteur_salon
+          - object_id: interrupteur_salon_2
+          - object_id: interrupteur_cuisine
+          - object_id: interrupteur_parent
+          - object_id: interrupteur_sde_bas
+          - object_id: interrupteur_wc_bas
+          - object_id: interrupteur_entree
+          - object_id: interrupteur_garage
+  - entity: input_boolean.maison_etage
+    type3d: hide
+    object_id: <etage>
+    hide:
+      state: 'off'
+    object_groups:
+      - object_group: etage
+        objects:
+          - object_id: etage
+          - object_id: chambre_liz
+          - object_id: chambre_noe
+          - object_id: palier
+          - object_id: salle_de_bain_haut
+          - object_id: wc_haut
+          - object_id: volet_liz
+          - object_id: volet_noe
+          - object_id: fenetre_palier
+          - object_id: fenetre_wc_haut
+          - object_id: interrupteur_liz
+          - object_id: interrupteur_noe
+          - object_id: interrupteur_palier
+          - object_id: interrupteur_sdb_haut
+          - object_id: interrupteur_wc_haut
