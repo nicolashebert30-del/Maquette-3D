@@ -1,0 +1,14 @@
+# À ajouter à /config/configuration.yaml (si « input_boolean: » n'existe pas déjà)
+input_boolean:
+  maison_toit:
+    name: Maison toit
+    initial: true
+  maison_facades:
+    name: Maison facades
+    initial: true
+  maison_interieur:
+    name: Maison interieur
+    initial: true
+  maison_etage:
+    name: Maison etage
+    initial: true

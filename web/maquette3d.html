@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Maquette 3D – Maison, Uzès</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fff;--fg:#1d1d1b;--bd:#ccc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#26262a;--fg:#f0f0f0;--bd:#555;color-scheme:dark}}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+#c{position:fixed;inset:0}#c canvas{display:block;touch-action:none}
+#ui{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+button{background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:20px;padding:8px 12px;font-size:13px}
+#t{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top,0px));background:var(--bg);color:var(--fg);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.35;opacity:.93}
+</style></head><body>
+<div id="c"></div>
+<div id="t"><b>Lot 21 – Uzès</b><br>Glisser : tourner · pincer : zoom</div>
+<div id="ui"><button id="b1">Toit : oui</button><button id="b2">Vue 3D</button><button id="b3">Dessus</button><button id="b4">Entrée</button><button id="b5">Jardin</button><button id="b6">Terrasse</button><button id="b7">Rue</button><button id="b8">Intérieur</button><button id="b9">Étage</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const S=new THREE.Scene();S.background=new THREE.Color(0xcfe4f5);
+const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;
+document.getElementById("c").appendChild(R.domElement);
+const C=new THREE.PerspectiveCamera(45,1,.1,400);
+function size(){R.setSize(innerWidth,innerHeight);C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix()}
+addEventListener("resize",size);size();
+let tgt=new THREE.Vector3(6,2,11),th=0,ph=1,r=40;
+function upd(){ph=Math.max(.05,Math.min(1.55,ph));r=Math.max(3,Math.min(90,r));
+ C.position.set(tgt.x+r*Math.sin(ph)*Math.sin(th),tgt.y+r*Math.cos(ph),tgt.z+r*Math.sin(ph)*Math.cos(th));C.lookAt(tgt)}
+function go(p,t){tgt.set(...t);const v=new THREE.Vector3(...p).sub(tgt);r=v.length();th=Math.atan2(v.x,v.z);ph=Math.acos(v.y/r);upd()}
+const P=new Map();let d0=0;const cv=R.domElement;
+cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);d0=0});
+cv.addEventListener("pointerup",e=>P.delete(e.pointerId));cv.addEventListener("pointercancel",e=>P.delete(e.pointerId));
+cv.addEventListener("pointermove",e=>{if(!P.has(e.pointerId))return;const o=P.get(e.pointerId);
+ if(P.size===1){th-=(e.clientX-o[0])*.01;ph-=(e.clientY-o[1])*.01}
+ P.set(e.pointerId,[e.clientX,e.clientY]);
+ if(P.size===2){const a=[...P.values()],d=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]);if(d0)r*=d0/d;d0=d}
+ upd()});
+cv.addEventListener("wheel",e=>{e.preventDefault();r*=1+e.deltaY*.001;upd()},{passive:false});
+S.add(new THREE.HemisphereLight(0xffffff,0x88aa77,.75));
+const L=new THREE.DirectionalLight(0xffffff,.7);L.position.set(-20,35,40);L.castShadow=true;
+Object.assign(L.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:120});L.shadow.mapSize.set(2048,2048);S.add(L);
+// ---------- outils
+const M=c=>new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide});
+const wall=M(0xe6d9bd),tile=M(0xb8603a),dark=M(0x2b2e33),glass=M(0x4b5a6a),stone=M(0xe6cfa6),gravel=M(0xe8e0c8),white=M(0xf6f6f2),gt=M(0x1c1c1e),brown=M(0x4a372b),plin=M(0xd2c7ae),rend=M(0xd9c9a8),green=M(0x4f7d35);
+function box(x0,x1,y0,y1,z0,z1,m,g){const o=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),m||wall);o.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);o.castShadow=o.receiveShadow=true;(g||S).add(o);return o}
+function ball(x,y,z,rad,c,g){const o=new THREE.Mesh(new THREE.SphereGeometry(rad,9,7),M(c));o.position.set(x,y,z);o.castShadow=true;(g||S).add(o);return o}
+function cyl(x,y,z,rad,h,c){const o=new THREE.Mesh(new THREE.CylinderGeometry(rad,rad,h,14),M(c));o.position.set(x,y,z);o.castShadow=true;S.add(o);return o}
+function poly(v,i,m,g){const p=[];i.forEach(k=>p.push(...v[k]));const G=new THREE.BufferGeometry();G.setAttribute("position",new THREE.Float32BufferAttribute(p,3));G.computeVertexNormals();const o=new THREE.Mesh(G,m);o.castShadow=true;g.add(o)}
+function W(x0,x1,y0,y1,z0,z1,mull){box(x0,x1,y0,y1,z0,z1,white);const t=.1;
+ if(x1-x0<.3){box(x0-.01,x1+.01,y0+t,y1-t,z0+t,z1-t,glass);if(mull)box(x0-.02,x1+.02,y0+t,y1-t,(z0+z1)/2-.03,(z0+z1)/2+.03,white)}
+ else{box(x0+t,x1-t,y0+t,y1-t,z0-.01,z1+.01,glass);if(mull)box((x0+x1)/2-.03,(x0+x1)/2+.03,y0+t,y1-t,z0-.02,z1+.02,white)}}
+function barsZ(x0,x1,y0,y1,z,n){for(let i=0;i<n;i++){const x=x0+.06+(x1-x0-.12)*i/(n-1);box(x-.015,x+.015,y0+.05,y1-.05,z-.02,z+.04,gt)}}
+const roofs=new THREE.Group();S.add(roofs);
+function gable(x0,x1,z0,z1,y0,h){const ov=.3,yl=y0-.1,zm=(z0+z1)/2;
+ poly([[x0-ov,yl,z0-ov],[x1+ov,yl,z0-ov],[x1+ov,y0+h,zm],[x0-ov,y0+h,zm]],[0,1,2,0,2,3],tile,roofs);
+ poly([[x0-ov,yl,z1+ov],[x1+ov,yl,z1+ov],[x1+ov,y0+h,zm],[x0-ov,y0+h,zm]],[0,1,2,0,2,3],tile,roofs);
+ [z0-ov,z1+ov].forEach(z=>box(x0-ov,x1+ov,yl-.22,yl+.04,z-.03,z+.03,white,roofs));
+ [x0,x1].forEach(x=>poly([[x,y0,z0],[x,y0,z1],[x,y0+h,zm]],[0,1,2],wall,S))}
+const flat=(pts,m,y)=>{const o=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts.map(p=>new THREE.Vector2(p[0],-p[1])))),m);o.rotation.x=-Math.PI/2;o.position.y=y;o.receiveShadow=true;S.add(o)};
+function fence(a,b,h,m){const l=Math.hypot(b[0]-a[0],b[1]-a[1]),ang=Math.atan2(b[1]-a[1],b[0]-a[0]);const o=new THREE.Mesh(new THREE.BoxGeometry(l,h,.06),m);o.position.set((a[0]+b[0])/2,h/2,(a[1]+b[1])/2);o.rotation.y=-ang;o.castShadow=true;S.add(o)}
+// ---------- sol (x = nord, z = est ; z=0 limite ouest)
+const T=[[0,0],[14.04,0],[14.1,16.5],[-1.4,24.8],[-4.5,19.1],[.4,16.6]];
+const big=new THREE.Mesh(new THREE.PlaneGeometry(200,200),M(0xb9c9a0));big.rotation.x=-Math.PI/2;big.receiveShadow=true;S.add(big);
+flat([[-4.5,19.1],[-1.4,24.8],[14.1,16.5],[19,19],[19,34],[-12,34],[-12,21.5]],M(0xb3ada1),.015); // voirie béton
+flat(T,M(0x8a9a4e),.02);                                                    // pelouse naturelle
+flat([[0,0],[9,0],[9,6],[3.13,6],[3.13,15],[0,15]],M(0x3f6a2e),.03);       // gazon synthétique
+flat([[0,15],[10.75,15],[10.75,12.44],[14.04,12.44],[14.1,16.5],[-1.4,24.8],[-4.5,19.1],[.4,16.6]],gravel,.04); // gravier (cour, entrée, garage)
+// ---------- clôtures et haies
+const fS=M(0x474c52),fN=M(0x1c1c1e);
+fence(T[5],T[0],1.8,fS);fence(T[0],T[1],1.8,fN);fence(T[1],T[2],1.8,fN);fence(T[2],[3.2,22.1],1.8,fN);
+for(let z=8.5;z<=16.4;z+=.9)ball(13.5,1.3,z,.85,z%1.8<.9?0x56753f:0x4a6a38);          // haie de lauriers-roses côté nord
+for(let i=0;i<=9;i++){const t=i/9,x=14.1+(3.2-14.1)*t-.6,z=16.5+(22.1-16.5)*t-.9;ball(x,1.2,z,.8,i%2?0x56753f:0x4a6a38)} // haie le long de la limite est
+// ---------- cour privative (repère local : x = le long du portail, z = profondeur vers la rue)
+const CG=new THREE.Group();CG.position.set(.2,0,16.8);CG.rotation.y=-60.5*Math.PI/180;S.add(CG);
+box(0,6.1,0,.05,0,5.1,gravel,CG);box(0,6.1,0,.12,5.1,5.3,M(0xaaa69c),CG);              // gravier + bordure
+box(-.2,0,0,1.85,0,5.1,rend,CG);box(6.1,6.3,0,1.9,0,5.1,rend,CG);                      // murs latéraux enduits
+box(-.2,1.0,0,1.8,-.1,.1,rend,CG);box(5.0,6.3,0,1.8,-.1,.1,rend,CG);                   // mur de façade
+[[1.0,1.4],[4.6,5.0]].forEach(p=>{box(p[0],p[1],0,2.0,-.2,.2,rend,CG);box(p[0]-.05,p[1]+.05,2.0,2.08,-.25,.25,M(0xe9dfc8),CG)}); // piliers
+[[1.4,3.0],[3.0,4.6]].forEach(p=>{box(p[0]+.02,p[1]-.02,.1,1.1,-.04,.04,gt,CG);for(let k=0;k<5;k++)box(p[0]+.02,p[1]-.02,1.18+k*.1,1.24+k*.1,-.04,.04,gt,CG);box(p[0]+.02,p[1]-.02,1.1,1.18,-.04,.04,gt,CG)}); // portail 2 vantaux fermé
+box(6.0,6.1,.8,1.9,3.5,4.4,gt,CG);box(5.95,6.0,1.3,1.5,3.7,4.1,M(0x333437),CG);        // panneau boîte aux lettres
+box(4.9,5.4,0,1.0,.25,.8,M(0x5a3a28),CG);                                                // bac marron
+// ---------- maison
+box(3.13,8.7,0,.87,6,15.1,plin);box(10.3,10.75,0,.87,6,12,plin);box(10.3,10.75,0,.87,14.6,15.1,plin);box(8.7,10.3,0,.87,6,14.35,plin);
+const h0=S.children.length;box(3.13,10.75,.87,6.7,6,12);                         // corps 2 niveaux
+box(3.13,8.7,.87,3.7,12,15.1);box(8.7,10.3,.87,3.7,12,14.1);box(10.3,10.75,.87,3.7,14.6,15.1);box(10.3,10.75,3.2,3.7,12,15.1);box(8.7,10.3,3.0,3.7,14.1,15.1); // appentis, porche, pilier, linteau
+box(10.75,13.98,0,2.8,6,12.44);                       // garage
+gable(3.13,10.75,6,12,6.7,1.18);
+poly([[2.83,3.6,15.4],[11.05,3.6,15.4],[11.05,4.8,12],[2.83,4.8,12]],[0,1,2,0,2,3],tile,roofs);
+box(2.83,11.05,3.4,3.65,15.37,15.43,white,roofs);
+[3.13,10.75].forEach(x=>poly([[x,3.7,12],[x,3.7,15.1],[x,4.7,12]],[0,1,2],wall,S));
+gable(10.75,13.98,6,12.44,2.8,1.0);
+// ---------- ouvertures
+// façade ouest (z=6) : porte-fenêtre 2 vantaux + petite fenêtre haute
+W(6.9,8.3,1.0,3.2,5.93,6.02,true);W(9.0,10.0,4.6,5.7,5.93,6.02,true);
+box(6.9,8.3,0,.44,5.35,6,stone);box(6.9,8.3,0,.22,4.95,5.35,stone);                    // 2 marches devant la porte-fenêtre
+box(12.7,14.0,0,2.25,5.84,5.96,M(0xb9ad8c));box(12.88,13.82,.1,2.12,5.74,5.88,M(0x7c8288));box(12.95,13.75,.16,2.06,5.70,5.78,M(0xf2f4f5));box(13.55,13.62,1.0,1.1,5.64,5.72,M(0x333437));box(12.7,14.0,0,.12,5.4,5.9,stone);              // porte du garage (côté ouest)
+// façade sud (x=3.13) côté terrasse : baie coulissante + fenêtre haute
+W(3.05,3.14,1.0,3.1,7.2,9.2,true);W(3.05,3.14,4.5,5.6,7.5,8.5,true);
+// façade est étage (z=12) : 2 petites fenêtres à grille
+W(7.55,8.25,4.6,5.7,11.96,12.05);barsZ(7.55,8.25,4.6,5.7,12.05,5);W(8.75,9.15,4.6,5.7,11.96,12.05);barsZ(8.75,9.15,4.6,5.7,12.05,3);
+// façade est rez (z=15.1) : fenêtre à grille + fenêtre blanche
+W(4.7,5.7,1.2,2.5,15.09,15.18);barsZ(4.7,5.7,1.2,2.5,15.18,6);W(6.6,7.8,1.2,2.5,15.09,15.18,true);
+// porche : porte blanche à fente vitrée, 2 marches
+box(9.0,10.0,.9,3.0,14.1,14.18,white);box(9.7,9.8,1.2,2.8,14.18,14.2,dark);box(9.05,9.15,1.9,2.0,14.18,14.22,M(0xaaaaaa));
+box(8.7,10.3,0,.87,14.35,14.6,stone);box(8.7,10.3,0,.5,14.6,14.85,stone);box(8.7,10.3,0,.25,14.85,15.1,stone);
+// porte de garage basculante blanche rainurée (façade est du garage)
+box(11.15,13.55,.02,2.1,12.44,12.52,white);for(let i=0;i<10;i++)box(11.25+i*.23,11.27+i*.23,.1,2.0,12.52,12.54,M(0xdcdcd6));
+// ===== INTÉRIEUR DU RDC (d’après le plan et les photos) =====
+const SH=new THREE.Group();S.add(SH);S.children.slice(h0,S.children.length-1).forEach(c=>SH.attach(c));
+const INT=new THREE.Group();INT.visible=false;S.add(INT);const ng=(g,n)=>{const G=new THREE.Group();G.name=n;g.add(G);return G};
+const cx=v=>3.13+v/100,cz=v=>6+v/100,fl=.87,HH=fl+2.5,iw=M(0xf2f0ea),pane=M(0x9fc3d8),blk2=M(0x15151a),B=(a,b,c,d,e,f,m)=>box(a,b,c,d,e,f,m,INT);
+B(3.13,8.7,fl-.02,fl+.02,6,15.1,M(0xcfcfca));B(8.7,10.75,fl-.02,fl+.02,6,14.35,M(0xcfcfca));
+B(3.13,10.75,fl,HH,6,6.34,iw);B(3.13,3.47,fl,HH,6,15.1,iw);B(10.41,10.75,fl,HH,6,14.1,iw);B(3.13,9.18,fl,HH,14.76,15.1,iw);B(10.3,10.75,fl,HH,14.1,14.4,iw);B(10.1,10.3,fl,HH,14.05,14.15,iw);
+B(6.9,8.3,fl+.1,fl+2.2,6.3,6.36,pane);B(3.44,3.5,fl+.25,fl+2.3,7.2,9.2,pane);B(4.7,5.7,fl+.4,fl+1.7,14.7,14.76,pane);B(6.6,7.8,fl+.4,fl+1.7,14.7,14.76,pane);
+const PW=(xa,ya,xb,yb)=>ya===yb?B(cx(xa),cx(xb),fl,HH,cz(ya)-.05,cz(ya)+.05,iw):B(cx(xa)-.05,cx(xa)+.05,fl,HH,cz(ya),cz(yb),iw);
+PW(34,450,350,450);PW(350,450,350,520);PW(34,565,350,565);PW(440,565,478,565);PW(478,495,478,590);PW(478,680,478,700);PW(478,495,600,495);PW(600,495,600,900);PW(478,700,600,700);
+const wm=M(0xc9a06b),wh=M(0xffffff);
+for(let i=0;i<8;i++)B(3.5+i*.21,3.71+i*.21,fl,fl+.28*(i+1),10.55,11.5,wm); // escalier
+PW(210,450,210,565); // cloison entre l’escalier et le WC
+B(5.62,6.08,fl,fl+.42,10.78,11.28,wh);B(5.62,6.08,fl+.42,fl+.46,10.78,11.28,M(0xe8e8e8));B(5.66,6.04,fl+.46,fl+1.0,10.55,10.78,wh);B(5.8,5.9,fl+1.0,fl+1.04,10.6,10.7,M(0xb8bcc0)); // WC : cuvette, abattant, réservoir, bouton
+B(5.3,5.52,fl+.78,fl+.84,10.62,11.0,wh);B(5.3,5.4,fl,fl+.78,10.76,10.86,wh); // lave-mains + pied
+B(3.6,4.9,fl,fl+.85,9.9,10.4,M(0xa68a4b));B(3.7,4.8,fl+1,fl+2.2,10.34,10.39,M(0xd4af37));B(5.0,6.3,fl,fl+.5,9.95,10.4,blk2);B(5.2,6.1,fl+.7,fl+1.3,10.3,10.36,blk2); // TV, buffet, miroir
+B(3.9,5.6,fl,fl+.85,6.4,7.3,M(0x1f3d34));B(5.2,6.0,fl,fl+.7,7.6,8.4,M(0xb5651d));B(4.4,5.2,fl,fl+.7,8.8,9.6,M(0xb5651d));B(4.3,5.0,fl,fl+.4,7.5,8.3,M(0x5a4030)); // salon
+B(9.8,10.41,fl,fl+.9,6.4,10.4,wm);B(9.8,10.41,fl,fl+2.2,10.0,10.4,wm);B(9.8,10.41,fl+.9,fl+.95,6.4,10.0,blk2);B(8.9,9.8,fl,fl+.9,6.4,7.1,wm);B(8.9,9.8,fl+.9,fl+.95,6.4,7.1,blk2);B(8.4,8.9,fl,fl+1.8,6.4,7.1,blk2); // cuisine
+B(8.7,9.3,fl,fl+.9,8.0,9.3,wm);B(8.7,9.3,fl+.9,fl+.95,8.0,9.3,blk2);B(6.8,8.2,fl+.7,fl+.75,7.6,9.4,blk2);[[6.4,8.0],[6.4,9.0],[8.25,8.0],[8.25,9.0]].forEach(p=>B(p[0],p[0]+.4,fl,fl+.85,p[1],p[1]+.4,M(0x2b5f73))); // îlot, table, chaises
+B(3.47,4.07,fl,fl+2.4,11.8,14.7,M(0xd9c8a6));B(4.6,6.2,fl,fl+.5,11.75,13.75,M(0xe8e0c8));B(4.6,6.2,fl+.3,fl+1.1,11.75,11.85,M(0x4a3a2f)); // chambre 1
+B(8.36,9.13,fl,fl+.1,11.0,12.0,M(0x888888));B(9.05,9.13,fl,fl+2.2,11.0,12.0,M(0x2b2e33));B(8.2,9.0,fl,fl+.85,12.4,12.95,wh);B(8.3,8.9,fl+.88,fl+.93,12.5,12.85,wh);B(8.4,9.0,fl+1.1,fl+1.8,12.95,12.99,blk2); // salle d’eau
+[[4.6,8.3,.7],[6.9,8.3,.7],[9.2,8.3,.7],[5.7,13.2,.6],[8.5,11.9,.5],[5.9,11.1,.4],[9.7,12.4,.5]].forEach((l,i)=>{const G=ng(INT,["interrupteur_salon","interrupteur_salon_2","interrupteur_cuisine","interrupteur_parent","interrupteur_sde_bas","interrupteur_wc_bas","interrupteur_entree"][i]);const d=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.04,16),new THREE.MeshBasicMaterial({color:0xfff2c0}));d.position.set(l[0],HH-.03,l[1]);G.add(d);const pl=new THREE.PointLight(0xffe4b0,l[2],7);pl.position.set(l[0],HH-.3,l[1]);G.add(pl)}); // 3 spots en ligne dans le salon/cuisine + 1 par pièce
+// garage (vue intérieure)
+const gwm=M(0xe6e2d6);B(10.75,13.98,.38,.42,6,12.44,M(0x9a9a98));B(10.75,13.98,.4,2.8,6,6.12,gwm);B(13.86,13.98,.4,2.8,6,12.44,gwm);B(10.75,10.87,.4,2.8,6,12.44,gwm);
+B(10.75,11.15,.4,2.8,12.32,12.44,gwm);B(13.55,13.98,.4,2.8,12.32,12.44,gwm);B(11.15,13.55,2.1,2.8,12.32,12.44,gwm);B(11.15,13.55,.4,2.1,12.36,12.42,wh);
+B(12.95,13.8,.4,2.4,6.1,6.15,wh);B(10.9,11.5,1.3,2.2,6.12,6.62,wh);B(10.87,10.93,1.2,1.8,7.2,7.7,M(0xcccccc));B(11.5,12.4,.4,.5,7.5,10.5,M(0x7d7d7b)); // porte de service, cumulus, compteur, emplacement voiture
+const gd=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.04,16),new THREE.MeshBasicMaterial({color:0xfff2c0}));gd.position.set(12.4,2.77,9.2);const gg=ng(INT,"interrupteur_garage");gg.add(gd);const gpl=new THREE.PointLight(0xffe4b0,.6,7);gpl.position.set(12.4,2.5,9.2);gg.add(gpl);
+b8.onclick=()=>{const on=!INT.visible;INT.visible=on;ET.visible=false;b9.textContent="Étage";SH.visible=!on;roofs.visible=!on;b8.textContent=on?"Extérieur":"Intérieur";b1.textContent="Toit : "+(roofs.visible?"oui":"non");if(on)go([15,15,22],[6.9,1,10.8])};
+// ===== ÉTAGE (d’après le plan : chambres 2 et 3, placard, palier, salle de bain, WC, trémie) =====
+const ET=new THREE.Group();ET.visible=false;S.add(ET);
+const f2=3.6,H2=f2+2.5,E=(a,b,c,d,e,f,m)=>box(a,b,c,d,e,f,m,ET);
+const EW=(xa,ya,xb,yb)=>ya===yb?E(cx(xa),cx(xb),f2,H2,cz(ya)-.05,cz(ya)+.05,iw):E(cx(xa)-.05,cx(xa)+.05,f2,H2,cz(ya),cz(yb),iw);
+const dl=M(0xcfcfca);E(3.13,10.75,f2-.2,f2,6,10.9,dl);E(6.67,10.75,f2-.2,f2,10.9,12,dl);E(3.13,6.67,f2-.2,f2,11.65,12,dl); // dalle avec trémie d’escalier
+E(3.13,10.75,f2,H2,6,6.34,iw);E(3.13,10.75,f2,H2,11.66,12,iw);E(3.13,3.47,f2,H2,6,12,iw);E(10.41,10.75,f2,H2,6,12,iw);
+E(3.44,3.5,f2+.9,f2+2.0,7.5,8.5,pane);E(9.0,10.0,f2+1.0,f2+2.1,6.3,6.36,pane);E(8.75,9.15,f2+1.0,f2+2.1,11.6,11.66,pane);E(7.55,8.25,f2+1.0,f2+2.1,11.6,11.66,pane);
+EW(327,34,327,395);EW(327,395,376,395);EW(376,466,376,484);EW(34,484,376,484);
+
+
+EW(460,340,460,415);EW(460,340,728,340);EW(600,480,600,565);
+EW(460,480,600,480);
+E(cx(656),cx(722),f2,f2+.55,cz(345),cz(560),M(0xffffff));E(cx(660),cx(718),f2+.5,f2+.56,cz(350),cz(555),M(0xd8ecf5)); // baignoire
+E(cx(580),cx(650),f2,f2+.85,cz(348),cz(400),M(0xffffff));E(cx(590),cx(640),f2+.88,f2+.93,cz(355),cz(395),M(0xffffff)); // meuble vasque
+E(cx(480),cx(525),f2,f2+.4,cz(515),cz(555),M(0xffffff));E(cx(480),cx(525),f2+.4,f2+.85,cz(555),cz(562),M(0xffffff)); // WC
+for(let i=0;i<8;i++)E(cx(40+i*36),cx(76+i*36),f2-.2,f2,cz(495),cz(560),M(0xa88458)); // arrivée de l’escalier
+[[185,260,.7],[570,190,.7],[400,380,.5],[594,420,.5],[510,535,.4]].forEach((l,i)=>{const G=ng(ET,["interrupteur_liz","interrupteur_noe","interrupteur_palier","interrupteur_sdb_haut","interrupteur_wc_haut"][i]);const d=new THREE.Mesh(new THREE.CylinderGeometry(.14,.14,.04,16),new THREE.MeshBasicMaterial({color:0xfff2c0}));d.position.set(cx(l[0]),H2-.03,cz(l[1]));G.add(d);const pl=new THREE.PointLight(0xffe4b0,l[2],6);pl.position.set(cx(l[0]),H2-.3,cz(l[1]));G.add(pl)});
+// --- mobilier de l’étage (d’après les photos)
+const wd2=M(0xc9a06b),pw=M(0xf4f1ea),pk=M(0xe8b8b8),bk=M(0x15151a),rd=M(0xe8e8e8);
+// chambre 3 (chambre aux pandas)
+E(7.55,8.35,f2,f2+.35,6.4,8.4,M(0x7a7870));E(9.45,10.0,f2,f2+.8,6.4,6.9,M(0xb87a3a));E(9.0,9.9,f2+.1,f2+.6,6.34,6.4,rd);E(7.45,8.2,f2+1.1,f2+1.9,6.34,6.38,pw);
+[[9.6,7.3],[10.35,7.3],[9.6,9.3],[10.35,9.3]].forEach(p=>E(p[0]-.04,p[0]+.04,f2,f2+1.7,p[1]-.04,p[1]+.04,wd2));
+E(9.6,10.41,f2+1.2,f2+1.3,7.3,9.3,wd2);E(9.65,10.38,f2+1.3,f2+1.5,7.35,9.25,M(0x3f5f9a));E(9.6,9.64,f2+1.3,f2+1.75,7.3,9.3,wd2);E(9.7,10.4,f2+.7,f2+.75,7.5,8.8,wd2);E(9.6,10.3,f2,f2+.6,9.3,10.0,pw);
+E(8.5,8.9,f2,f2+.5,7.7,8.1,bk);E(8.55,8.85,f2+.5,f2+1.1,7.7,7.75,bk);
+// chambre 2 (chambre arc-en-ciel)
+E(3.5,4.0,f2,f2+.8,6.4,7.15,pw);E(3.47,3.53,f2+.1,f2+.6,7.6,8.4,rd);E(3.55,4.3,f2,f2+.7,9.4,10.2,pw);E(3.55,4.3,f2+.7,f2+.78,9.4,10.2,pk);
+E(4.5,5.9,f2,f2+.95,6.4,6.75,wd2);E(4.5,6.4,f2,f2+.45,10.1,10.8,wd2);E(4.55,6.35,f2+.45,f2+.55,10.15,10.75,pk);E(3.47,3.7,f2+1.2,f2+1.25,9.4,10.2,wd2);E(3.47,3.7,f2+1.7,f2+1.75,9.4,10.2,wd2);E(6.84,6.88,f2+.9,f2+2.0,8.2,9.4,pk);E(3.6,4.0,f2,f2+.5,8.0,8.4,pk);E(3.5,3.95,f2,f2+.4,8.5,9.3,pw);
+// salle de bain : miroir noir, radiateur sèche-serviettes, habillage sombre de la baignoire, fenêtre
+E(8.85,9.65,f2+1.1,f2+1.9,9.4,9.45,bk);E(9.2,9.6,f2+.3,f2+2.0,11.55,11.6,pw);E(9.64,9.7,f2,f2+.5,9.45,11.6,M(0x2b2e33));E(10.36,10.41,f2+1.2,f2+2.2,9.6,10.2,pane);
+// WC : abattant réducteur vert, dérouleur rose, marchepied
+E(cx(485),cx(520),f2+.44,f2+.47,cz(522),cz(548),M(0x8fd1b0));E(cx(468),cx(474),f2,f2+.8,cz(508),cz(514),pk);E(cx(530),cx(556),f2,f2+.2,cz(520),cz(548),pw);
+// --- ouvertures visibles de l’extérieur dans les vues Intérieur et Étage (mêmes positions que la façade)
+const XW=(g,n,a,b,c,d,e,f)=>{const G=new THREE.Group();G.name=n;g.add(G);box(a,b,c,d,e,f,white,G);const t=.1;if(b-a<.3)box(a-.01,b+.01,c+t,d-t,e+t,f-t,glass,G);else box(a+t,b-t,c+t,d-t,e-.01,f+.01,glass,G)};
+XW(INT,"volet_cuisine",6.9,8.3,1.0,3.2,5.93,6.02);XW(INT,"volet_salon",3.05,3.14,1.0,3.1,7.2,9.2);XW(INT,"volet_parent_2",4.7,5.7,1.2,2.5,15.09,15.18);XW(INT,"volet_parent",6.6,7.8,1.2,2.5,15.09,15.18); // rez-de-chaussée
+XW(ET,"volet_noe",9.0,10.0,4.6,5.7,5.93,6.02);XW(ET,"volet_liz",3.05,3.14,4.5,5.6,7.5,8.5);XW(ET,"fenetre_palier",7.55,8.25,4.6,5.7,11.96,12.05);XW(ET,"fenetre_wc_haut",8.75,9.15,4.6,5.7,11.96,12.05); // étage
+{const g1=ng(INT,"salon_porte");box(9.0,10.0,.9,3.0,14.1,14.18,white,g1);box(9.7,9.8,1.2,2.8,14.18,14.2,dark,g1);} // porte d’entrée
+{const g2=ng(INT,"garage_porte");box(11.15,13.55,.4,2.5,12.44,12.52,white,g2);for(let i=0;i<10;i++)box(11.25+i*.23,11.27+i*.23,.5,2.4,12.52,12.54,M(0xdcdcd6),g2);} // porte du garage
+{const g3=ng(INT,"garage_service");box(12.95,13.8,.4,2.4,5.93,6.0,white,g3);box(13.6,13.66,1.2,1.3,5.88,5.93,dark,g3);} // porte de service du garage
+// --- pièces nommées (dalles fines, une par pièce)
+const RM=(g,n,x0,x1,z0,z1,y,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,.02,z1-z0),M(c));m.position.set((x0+x1)/2,y,(z0+z1)/2);m.name=n;m.receiveShadow=true;g.add(m)};
+RM(ET,"chambre_liz",3.47,6.4,6.34,10.84,f2+.02,0xd9c4c4);RM(ET,"chambre_noe",6.4,10.41,6.34,9.4,f2+.02,0xc4cbd9);RM(ET,"palier",6.89,7.73,9.4,11.66,f2+.02,0xd0d0c8);RM(ET,"salle_de_bain_haut",7.73,10.41,9.4,10.8,f2+.02,0xc4d9d9);RM(ET,"wc_haut",7.73,9.13,10.8,11.66,f2+.02,0xd9d9c4);
+RM(INT,"salon",3.47,8.2,6.34,10.4,fl+.03,0xd4cfc4);RM(INT,"cuisine",8.2,10.41,6.34,10.4,fl+.03,0xd4c9b4);RM(INT,"chambre_parent",3.47,7.91,11.65,14.76,fl+.03,0xd9c9c9);RM(INT,"sde_bas",7.91,9.13,10.95,13.0,fl+.03,0xc4d9d9);RM(INT,"wc_bas",5.23,6.63,10.5,11.65,fl+.03,0xd9d9c4);RM(INT,"entree",9.13,10.3,10.95,14.1,fl+.03,0xd0d0c8);RM(INT,"garage",10.87,13.86,6.12,12.32,.43,0xa8a8a4);
+b9.onclick=()=>{const on=!ET.visible;ET.visible=on;INT.visible=on;b8.textContent="Intérieur";SH.visible=!on;roofs.visible=!on;b9.textContent=on?"Extérieur":"Étage";b1.textContent="Toit : "+(roofs.visible?"oui":"non");if(on)go([16,20,24],[7,3.6,9])};
+// ---------- éclairage, vents, clim, caméras
+box(6.3,6.5,3.2,3.7,5.88,6.0,M(0x3a3d40));box(6.5,6.6,1.0,1.2,5.9,6.0,M(0x3a3d40));       // applique + borne basse (mur ouest)
+box(3.0,3.14,2.9,3.2,6.5,6.9,M(0xb8bcc0));box(3.0,3.14,2.9,3.2,11.0,11.4,M(0xb8bcc0));     // appliques façade sud
+[[4.4,5.88],[9.0,5.88]].forEach(p=>{box(p[0],p[0]+.3,.3,.5,p[1],p[1]+.1,M(0xe3d3b5));box(p[0]+.06,p[0]+.12,.34,.46,p[1]-.01,p[1]+.1,gt);box(p[0]+.16,p[0]+.22,.34,.46,p[1]-.01,p[1]+.1,gt)}); // grilles vide sanitaire
+box(3.0,3.3,.3,.5,6.8,7.1,M(0xe3d3b5));
+box(10.1,10.74,3.0,3.8,12.0,12.4,M(0xdcdcdc));                                           // clim murale côté porche
+box(10.9,11.6,0,.25,5.4,6.0,M(0x9a9a96));box(10.95,11.55,.25,1.0,5.5,5.9,M(0xe8e8e8));    // clim au sol (mur ouest du garage)
+cyl(12.1,.45,5.3,.32,.9,0x2f5d3a);cyl(9.9,.4,5.3,.27,.8,0x1d1d1f);cyl(10.45,.4,5.3,.27,.8,0x1d1d1f); // citerne verte + 2 poubelles noires
+box(3.05,3.3,3.0,3.25,14.7,14.95,white);ball(3.28,3.12,14.82,.07,0x111111);               // caméra
+box(2.8,2.92,0,2.1,14.85,14.97,M(0x8f979d));                                              // store latéral (mât gris)
+[[2.3,15.7],[2.7,16.0],[3.4,15.8]].forEach(p=>box(p[0],p[0]+.5,0,.35,p[1],p[1]+.4,M(0x9a9488)));// rocaille
+// ---------- terrasse travertin surélevée + pergola métal cintrée
+box(.3,3.13,0,.66,6.2,11.8,plin);box(.3,3.13,.66,.72,6.2,11.8,stone);
+box(-.5,.3,0,.22,8.6,10.6,stone);box(-.2,.3,.22,.44,8.6,10.6,stone);
+box(3.05,3.2,3.35,3.45,6.3,12.1,brown);               // longeron fixé au mur
+for(let z=6.4;z<=12.0;z+=.8){const cu=new THREE.QuadraticBezierCurve3(new THREE.Vector3(3.1,3.4,z),new THREE.Vector3(1.6,4.1,z),new THREE.Vector3(.35,2.5,z));
+ const o=new THREE.Mesh(new THREE.TubeGeometry(cu,14,.025,5),brown);o.castShadow=true;S.add(o);
+ [.3,.5,.7,.9].forEach(t=>{const q=cu.getPoint(t);ball(q.x,q.y,q.z+(Math.random()-.5)*.2,.18+Math.random()*.12,[0x5a8a3a,0x6c9a40,0x4a7a32][(Math.random()*3)|0])})}
+[6.5,12.0].forEach(z=>{box(.3,.4,0,2.5,z-.04,z+.04,brown);ball(.35,2.6,z,.07,0x3a2c22)});
+box(.3,.4,2.45,2.55,6.5,12.0,brown);
+[[6.6,8.0,0xc9a77a],[8.2,9.6,0xd8c4a8],[10.0,11.4,0xbfa078]].forEach(p=>box(.36,.4,1.0,2.4,p[0],p[1],M(p[2]))); // voiles imprimés
+box(1.0,3.2,.72,.76,8.6,9.5,M(0xe8c9a0));[[1.0,8.6],[1.0,9.5],[2.2,8.6]].forEach(p=>box(p[0]-.02,p[0]+.02,.72,1.4,p[1]-.02,p[1]+.02,M(0xe8c9a0))); // table beige
+// table (plateau)
+box(1.0,3.0,1.4,1.46,8.4,10.4,M(0xe8c9a0));
+[[1.2,8.3],[1.2,10.5],[2.8,8.3],[2.8,10.5]].forEach((p,i)=>box(p[0]-.2,p[0]+.2,.72,1.2,p[1]-.2,p[1]+.2,M(i%2?0x9fa09c:0xe2b98a))); // chaises
+cyl(1.5,.8,7.7,.3,.16,0x4a4d50);box(2.4,3.0,.72,1.3,11.0,11.7,M(0x1f2124));               // pied de parasol + coffre noir
+// ---------- cabanon métal gris (angle sud-est du jardin)
+box(.5,2.1,0,1.9,14.9,16.4,M(0x4a4e54));box(.4,2.2,1.9,2.0,14.8,16.5,M(0x4a4e54));box(.35,2.25,2.0,2.1,14.75,16.55,M(0xd8c9a8));box(2.1,2.12,.1,1.7,15.1,15.8,M(0x6a7076));
+// ---------- arbres (jeunes feuillus, feuillage d'automne)
+function tree(x,z,h,rad){cyl(x,h/2,z,.08,h,0x6b4a33);[[0,0,0],[.7,-.3,.3],[-.7,-.2,-.4],[.2,.5,.7],[-.4,.6,-.6]].forEach((o,i)=>ball(x+o[0]*rad*.6,h+o[1]*rad*.5,z+o[2]*rad*.6,rad*(.7+.1*i%2),[0x8aa63c,0x9aa83a,0x7d9a3a,0xb2ae3e,0x86a03c][i]))}
+tree(10.9,2.7,3.8,1.6);tree(6.5,2.0,4.4,1.8);tree(1.4,2.2,2.6,1.1);tree(2.0,2.6,2.4,1.0);
+// ---------- vues
+const v3=()=>go([-18,14,36],[6,2,11]),vt=()=>go([6,40,12],[6,0,11.5]),ve=()=>go([5,1.8,19.5],[9.5,2.2,14.5]),vj=()=>go([20,10,-4],[5,2,10]),vte=()=>go([-1.5,2,13],[2,2,8]),vr=()=>go([-5.7,2.2,23.6],[1.7,2.5,19.4]);
+v3();
+b1.onclick=()=>{roofs.visible=!roofs.visible;b1.textContent="Toit : "+(roofs.visible?"oui":"non")};
+b2.onclick=v3;b3.onclick=vt;b4.onclick=ve;b5.onclick=vj;b6.onclick=vte;b7.onclick=vr;
+(function loop(){requestAnimationFrame(loop);R.render(S,C)})();
+</script></body></html>
