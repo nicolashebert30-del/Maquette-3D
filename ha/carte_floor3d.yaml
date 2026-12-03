@@ -2,7 +2,7 @@
 type: custom:floor3d-card
 name: Ma maison
 path: /local/maison/
-objfile: maison_uzes_v5_ha.glb
+objfile: maison_uzes_v6_ha.glb
 header: 'no'
 backgroundColor: '#e8eef3'
 globalLightPower: 0.5
